@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>OCR Scanner</title>
+  <style>
+    body { font-family: Arial; text-align: center; padding: 20px; }
+    video { width: 300px; border: 2px solid black; }
+    canvas { display: none; }
+    #result { white-space: pre-wrap; margin-top: 20px; text-align: left; width: 80%; margin-left: 10%; }
+  </style>
+</head>
+<body>
+
+  <h2>Web OCR Scanner</h2>
+
+  <button onclick="startCamera()">Start Camera</button>
+  <button onclick="capture()">Capture & Scan</button>
+
+  <br><br>
+  <video id="video" autoplay></video>
+  <canvas id="canvas"></canvas>
+
+  <h3>OCR Output:</h3>
+  <div id="result"></div>
+
+<script>
+function startCamera() {
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => {
+            document.getElementById("video").srcObject = stream;
+        });
+}
+
+function capture() {
+    let video = document.getElementById("video");
+    let canvas = document.getElementById("canvas");
+    let ctx = canvas.getContext("2d");
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(function(blob) {
+        let formData = new FormData();
+        formData.append("image", blob, "capture.jpg");
+
+        fetch("/scan", {
+            method: "POST",
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("result").innerText = data.text;
+        });
+    }, "image/jpeg");
+}
+</script>
+
+</body>
+</html>
